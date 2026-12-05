@@ -1,0 +1,64 @@
+@import 'bootstrap/dist/css/bootstrap.min.css';
+@import 'bootstrap-icons/font/bootstrap-icons.min.css';
+
+/* Shared, theme-neutral rules used by both the public pages (guest.css) and the signed-in shell (shell.css). */
+.text-brand { color: var(--cc-brand) !important; }
+.bg-surface-muted { background-color: var(--cc-surface-muted); }
+.min-w-0 { min-width: 0; }
+
+.skip-link {
+    position: absolute; left: -999px; top: 0; z-index: 2000;
+    padding: .5rem 1rem; background: var(--cc-brand); color: var(--cc-brand-contrast, #fff);
+}
+.skip-link:focus { left: .5rem; top: .5rem; }
+:focus-visible { outline: 3px solid color-mix(in srgb, var(--cc-brand) 70%, white); outline-offset: 2px; }
+.cc-stat { border-left: 4px solid var(--cc-brand); }
+.cc-avatar { width: 3.25rem; height: 3.25rem; border-radius: 50%; background: color-mix(in srgb, var(--cc-brand) 18%, transparent); color: var(--cc-brand); display: inline-flex; align-items: center; justify-content: center; font-weight: 600; font-size: 1.1rem; }
+.cc-page-header { border-bottom: 1px solid var(--bs-border-color); padding-bottom: .75rem; margin-bottom: 1.25rem; }
+.cc-occurrence-fail { background: color-mix(in srgb, var(--bs-danger) 8%, transparent); }
+.cc-patient-hit { cursor: pointer; }
+.cc-patient-hit.active, .cc-patient-hit:hover { background: color-mix(in srgb, var(--cc-brand) 12%, transparent); }
+
+/* Clinical screens (Milestone 6): print the prescription cleanly in either theme. */
+@media print {
+    [data-bs-theme='dark'] body { background: #fff; color: #000; }
+    .navbar, footer, .skip-link, .d-print-none { display: none !important; }
+}
+
+/* Dark theme: Bootstrap's outline buttons keep their LIGHT-theme colours (contrast ~3.3:1 on the dark surface, below WCAG AA 4.5:1).
+   Use Bootstrap's own dark-mode emphasis colours instead. Found by the axe scan in the Milestone 6 browser test; affects every screen.
+   The colours are tokens (--cc-out-*); the values are unchanged from the previous per-variant blocks. */
+[data-bs-theme='dark'] {
+    --cc-out-primary: #6ea8fe;
+    --cc-out-secondary: #adb5bd;
+    --cc-out-success: #75b798;
+    --cc-out-danger: #ea868f;
+    --cc-out-warning: #ffda6a;
+    --cc-out-info: #6edff6;
+    --cc-out-ink: #000;
+}
+[data-bs-theme='dark'] .btn-outline-primary   { --cc-out: var(--cc-out-primary); }
+[data-bs-theme='dark'] .btn-outline-secondary { --cc-out: var(--cc-out-secondary); }
+[data-bs-theme='dark'] .btn-outline-success   { --cc-out: var(--cc-out-success); }
+[data-bs-theme='dark'] .btn-outline-danger    { --cc-out: var(--cc-out-danger); }
+[data-bs-theme='dark'] .btn-outline-warning   { --cc-out: var(--cc-out-warning); }
+[data-bs-theme='dark'] .btn-outline-info      { --cc-out: var(--cc-out-info); }
+[data-bs-theme='dark'] :is(.btn-outline-primary, .btn-outline-secondary, .btn-outline-success, .btn-outline-danger, .btn-outline-warning, .btn-outline-info) {
+    --bs-btn-color: var(--cc-out); --bs-btn-border-color: var(--cc-out);
+    --bs-btn-hover-color: var(--cc-out-ink); --bs-btn-hover-bg: var(--cc-out); --bs-btn-hover-border-color: var(--cc-out);
+    --bs-btn-active-color: var(--cc-out-ink); --bs-btn-active-bg: var(--cc-out); --bs-btn-active-border-color: var(--cc-out);
+    --bs-btn-disabled-color: var(--cc-out); --bs-btn-disabled-border-color: var(--cc-out);
+}
+
+/* Billing (Milestone 7): print receipts/invoices cleanly in either theme; tabular figures keep money columns aligned. */
+.table td.text-end, .table th.text-end, dd.text-end { font-variant-numeric: tabular-nums; }
+@media print {
+    .card { box-shadow: none !important; }
+    a[href]::after { content: none !important; }
+}
+.recording-dot{display:none;width:.8rem;height:.8rem;border-radius:50%;background:#dc3545;animation:ccpulse 1s infinite}.is-recording .recording-dot{display:inline-block}@keyframes ccpulse{50%{opacity:.3}}@media (prefers-reduced-motion:reduce){.recording-dot{animation:none}}
+
+
+@media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation-duration: .01ms; animation-iteration-count: 1; transition-duration: .01ms; scroll-behavior: auto; }
+}
