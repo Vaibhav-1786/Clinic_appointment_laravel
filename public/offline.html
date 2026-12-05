@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Offline · ClinicConnect</title>
+<style>
+ body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans Devanagari","Noto Sans Gujarati",sans-serif;margin:0;padding:2rem 1rem;background:#f8f9fa;color:#212529;line-height:1.5}
+ main{max-width:34rem;margin:0 auto}
+ h1{font-size:1.4rem;margin:0 0 .5rem}
+ section{background:#fff;border:1px solid #dee2e6;border-radius:.5rem;padding:1rem 1.25rem;margin:1rem 0}
+ button{font:inherit;padding:.5rem 1rem;border:0;border-radius:.375rem;background:#0d6efd;color:#fff;cursor:pointer}
+ @media (prefers-color-scheme:dark){body{background:#212529;color:#f8f9fa}section{background:#2b3035;border-color:#495057}}
+</style>
+</head>
+<body>
+<main>
+ <section lang="en">
+  <h1>You are offline</h1>
+  <p>ClinicConnect needs an internet connection. For your privacy, appointments, records, messages and other personal information are never saved on this device for offline use. Nothing you do while offline is sent later.</p>
+ </section>
+ <section lang="hi">
+  <h1>आप ऑफ़लाइन हैं</h1>
+  <p>ClinicConnect को इंटरनेट कनेक्शन चाहिए। आपकी गोपनीयता के लिए, अपॉइंटमेंट, रिकॉर्ड, संदेश और अन्य व्यक्तिगत जानकारी ऑफ़लाइन उपयोग के लिए इस डिवाइस पर कभी सहेजी नहीं जाती। ऑफ़लाइन रहते हुए आप जो भी करें, वह बाद में नहीं भेजा जाता।</p>
+ </section>
+ <section lang="gu">
+  <h1>તમે ઑફલાઇન છો</h1>
+  <p>ClinicConnect ને ઇન્ટરનેટ કનેક્શન જોઈએ છે. તમારી ગોપનીયતા માટે, એપોઇન્ટમેન્ટ, રેકોર્ડ, સંદેશા અને અન્ય વ્યક્તિગત માહિતી ઑફલાઇન ઉપયોગ માટે આ ડિવાઇસ પર ક્યારેય સાચવવામાં આવતી નથી. ઑફલાઇન હોય ત્યારે તમે જે કંઈ કરો તે પછીથી મોકલવામાં આવતું નથી.</p>
+ </section>
+ <p><button type="button" id="retry">Try again · दोबारा प्रयास करें · ફરી પ્રયાસ કરો</button></p>
+</main>
+<script>document.getElementById('retry').addEventListener('click',function(){location.href='/';});</script>
+</body>
+</html>
