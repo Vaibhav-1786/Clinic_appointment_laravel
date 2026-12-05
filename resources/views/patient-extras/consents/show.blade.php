@@ -1,0 +1,11 @@
+@extends('layouts.app')
+@section('title', 'Consent details')
+@section('content')
+<x-breadcrumbs :items="[['Consent vault', route('patient.consents.index')], ['Consent #'.$consent->id, null]]" />
+@if (session('status'))<div class="alert alert-success" role="status">{{ session('status') }}</div>@endif
+<div class="card mb-3"><div class="card-body"><div class="d-flex justify-content-between"><h1 class="h4">{{ \App\Services\PatientExtras\ConsentService::PURPOSES[$consent->purpose] ?? $consent->purpose }}</h1><x-status-badge :status="$consent->effectiveState()" /></div>
+<dl class="row mb-0"><dt class="col-sm-3">Recipient</dt><dd class="col-sm-9">Dr. {{ $consent->doctor?->full_name ?? 'removed' }}</dd><dt class="col-sm-3">Information</dt><dd class="col-sm-9">{{ $consent->data_categories }}</dd><dt class="col-sm-3">Effective</dt><dd class="col-sm-9">{{ $consent->effective_at->format('d M Y H:i') }}</dd><dt class="col-sm-3">Expires</dt><dd class="col-sm-9">{{ $consent->expires_at?->format('d M Y H:i') ?? 'No expiry' }}</dd>@if ($consent->withdrawn_at)<dt class="col-sm-3">Withdrawn</dt><dd class="col-sm-9">{{ $consent->withdrawn_at->format('d M Y H:i') }} {{ $consent->withdrawn_reason }}</dd>@endif</dl>
+@if ($consent->status === 'ACTIVE')<form method="POST" action="{{ route('patient.consents.withdraw', $consent) }}" class="mt-3" data-confirm="Withdraw this consent? Access under it stops immediately.">@csrf<div class="input-group" style="max-width:520px"><label class="visually-hidden" for="reason">Reason</label><input id="reason" name="reason" class="form-control" maxlength="250" placeholder="Reason (optional)"><button class="btn btn-outline-danger" type="submit">Withdraw consent</button></div></form>@endif</div></div>
+<h2 class="h5">History</h2><ol class="list-group">@foreach ($events as $e)<li class="list-group-item d-flex justify-content-between flex-wrap"><span><strong>{{ $e->event }}</strong> <span class="small text-body-secondary">{{ $e->actor_role }} {{ $e->detail }}</span></span><span class="small text-body-secondary">{{ $e->created_at->format('d M Y H:i') }}</span></li>@endforeach</ol>
+<p class="small text-body-secondary mt-2">This history cannot be edited or deleted.</p>
+@endsection
