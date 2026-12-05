@@ -1,0 +1,11 @@
+@extends('layouts.app')
+@section('title', 'Payment history')
+@section('content')
+<x-breadcrumbs :items="[['Billing', desk_route('billing.dashboard')], ['Payment history', null]]" />
+<h1 class="h3">Payment history</h1>
+<form method="GET" class="row g-2 mb-3"><div class="col-6 col-md-3"><label class="form-label small mb-1" for="pf">From</label><input id="pf" type="date" class="form-control" name="from" value="{{ request('from') }}"></div><div class="col-6 col-md-3"><label class="form-label small mb-1" for="pt">To</label><input id="pt" type="date" class="form-control" name="to" value="{{ request('to') }}"></div>
+    <div class="col-6 col-md-3"><label class="form-label small mb-1" for="pm">Method</label><select id="pm" class="form-select" name="method"><option value="">All</option>@foreach ($methods as $k => $l)<option value="{{ $k }}" @selected(request('method') === $k)>{{ $l }}</option>@endforeach</select></div><div class="col-6 col-md-3 d-flex align-items-end gap-2"><button class="btn btn-primary" type="submit">Filter</button><a class="btn btn-outline-secondary" href="{{ desk_route('billing.payments.index') }}">Reset</a></div></form>
+@if ($payments->isEmpty())<div class="text-center text-body-secondary py-5"><p>No payments recorded for these filters.</p></div>@else
+<div class="table-responsive"><table class="table align-middle"><caption class="visually-hidden">Payments</caption><thead><tr><th scope="col">Date</th><th scope="col">Payment</th><th scope="col">Invoice</th><th scope="col">Patient</th><th scope="col">Method</th><th scope="col" class="text-end">Amount</th><th scope="col"><span class="visually-hidden">Receipt</span></th></tr></thead>
+    <tbody>@foreach ($payments as $p)<tr><td>{{ $p->transaction_date?->format('d M Y H:i') }}</td><td>{{ $p->payment_id }}@if ($p->isRefund()) <span class="badge text-bg-warning">Refund</span>@endif</td><td><a href="{{ route('invoices.show', $p->invoice_id) }}">{{ $p->invoice?->invoice_number }}</a></td><td>{{ $p->invoice?->patient?->full_name }}</td><td>{{ \App\Models\Payment::METHODS[$p->method] ?? $p->method }}</td><td class="text-end">{{ $p->isRefund() ? '−' : '' }}@money($p->amount)</td><td><a href="{{ route('payments.receipt', $p) }}" target="_blank" rel="noopener">Receipt</a></td></tr>@endforeach</tbody></table></div>{{ $payments->links() }}@endif
+@endsection
