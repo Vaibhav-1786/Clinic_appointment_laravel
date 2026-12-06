@@ -31,7 +31,7 @@ class Milestone6CompletionMigrationTest extends TestCase
     public function test_rollback_removes_only_the_new_objects_and_forward_migration_restores_them_with_legacy_rows_intact(): void
     {
         Artisan::call('migrate:fresh', ['--force' => true]);
-        $this->assertSame(0, Artisan::call('migrate:rollback', ['--step' => 11, '--force' => true]));
+        $this->assertSame(0, Artisan::call('migrate:rollback', ['--step' => 12, '--force' => true]));
         foreach (self::NEW as $t => $cols) {
             foreach ($cols as $c) {
                 $this->assertFalse(Schema::hasColumn($t, $c), "$t.$c should be gone after rollback");
@@ -87,7 +87,7 @@ class Milestone6CompletionMigrationTest extends TestCase
 
         // second rollback/forward cycle is clean (idempotent) and keeps the legacy rows
         DB::table('care_checklist_items')->where('id', $ckOpen)->update(['category' => 'administrative']);
-        $this->assertSame(0, Artisan::call('migrate:rollback', ['--step' => 11, '--force' => true]));
+        $this->assertSame(0, Artisan::call('migrate:rollback', ['--step' => 12, '--force' => true]));
         $this->assertSame('other', DB::table('care_checklist_items')->where('id', $ckOpen)->value('category'), 'new enum value folded back, row kept');
         $this->assertSame(3, DB::table('medicines')->whereIn('id', [$m1, $m2, $m3])->count());
         $this->assertSame('legacy kid', DB::table('diagnoses')->where('id', $dxKid)->value('diagnosis_text'));

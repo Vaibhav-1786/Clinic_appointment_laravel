@@ -83,6 +83,7 @@ class PatientCityScopeTest extends TestCase
             'state_id' => $a[0]->id, 'city_id' => $a[1]->id,
         ])->assertRedirect(route('dashboard'));
 
+        $this->post(route('patient.terms.accept'), ['accept_terms' => 1]);   // a brand-new patient must accept the Terms & Privacy Notice first
         $patient = Patient::where('user_id', User::where('email', 'city.registrant@example.test')->value('id'))->firstOrFail();
         $this->assertSame([$a[0]->id, $a[1]->id], [$patient->state_id, $patient->city_id], 'the registered city is the default location');
 

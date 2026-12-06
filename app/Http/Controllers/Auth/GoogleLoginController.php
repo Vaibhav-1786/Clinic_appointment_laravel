@@ -47,6 +47,7 @@ class GoogleLoginController extends Controller
                     $u->google_id = $info['google_id'];
                     $u->password_hash = $passwords->make(Str::random(64));   // unusable random password
                     $u->is_active = true;
+                    $u->terms_consent_pending = true;   // genuinely new account (decided here, on the server): Terms & Privacy must be accepted first
                     $u->save();
                     $code = 'PAT'.str_pad((string) random_int(0, 999999), 6, '0', STR_PAD_LEFT);
                     Patient::create(['user_id' => $u->id, 'patient_code' => $code, 'full_name' => $info['full_name']]);

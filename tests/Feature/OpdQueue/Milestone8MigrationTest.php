@@ -16,7 +16,7 @@ use Tests\TestCase;
 #[\PHPUnit\Framework\Attributes\Group('migration')]
 class Milestone8MigrationTest extends TestCase
 {
-    private const STEPS = 30;   // 30 = the 2 onboarding migrations (132, 133) + the 1 clinic-workflow migration + the 5 M6-completion migrations + the 3 Milestone 11 + the 7 Milestone 10 + the 3 Milestone 9 migrations (rolled back first, appended after M8) + the 6 Milestone 8 migrations under test
+    private const STEPS = 31;   // 31 = the patient terms consent migration (135) + the 2 onboarding migrations (132, 133) + the 1 clinic-workflow migration + the 5 M6-completion migrations + the 3 Milestone 11 + the 7 Milestone 10 + the 3 Milestone 9 migrations (rolled back first, appended after M8) + the 6 Milestone 8 migrations under test
 
     private const NEW_TABLES = ['opd_token_counters', 'opd_queue_history', 'notification_user_settings', 'appointment_reminders', 'notification_deliveries', 'notification_delivery_attempts', 'no_show_risk_snapshots'];
 

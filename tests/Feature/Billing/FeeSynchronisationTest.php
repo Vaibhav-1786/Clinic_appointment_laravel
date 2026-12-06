@@ -317,6 +317,7 @@ class FeeSynchronisationTest extends TestCase
 
         // 1-2. a patient registers in City A and sees only City A
         $this->post(route('register.store'), ['full_name' => 'Flow Patient', 'email' => 'flow.patient@example.test', 'mobile' => '9000000088', 'password' => 'Str0ng#Passw0rd', 'password_confirmation' => 'Str0ng#Passw0rd', 'state_id' => $sA->id, 'city_id' => $cA->id])->assertRedirect(route('dashboard'));
+        $this->post(route('patient.terms.accept'), ['accept_terms' => 1]);   // a brand-new patient must accept the Terms & Privacy Notice first
         $patient = Patient::where('city_id', $cA->id)->firstOrFail();
         $this->asPatient($patient)->get(route('patient.dashboard'))->assertSee('City A Hospital')->assertDontSee('City B Clinic');
 

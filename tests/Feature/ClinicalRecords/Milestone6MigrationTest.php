@@ -34,7 +34,7 @@ class Milestone6MigrationTest extends TestCase
     public function test_rollback_removes_only_the_new_columns_and_migrate_restores_them_and_legacy_rows_are_preserved(): void
     {
         Artisan::call('migrate:fresh', ['--force' => true]);
-        $this->assertSame(0, Artisan::call('migrate:rollback', ['--step' => 44, '--force' => true]));   // 44 = the 2 onboarding migrations + the 5 M6-completion migrations + the 1 clinic-workflow migration + the 3 Milestone 11 + the 7 Milestone 10 + the 3 Milestone 9 + the 6 Milestone 8 + the 8 Milestone 7 migrations (rolled back first) + the 6 Milestone 6 migrations under test
+        $this->assertSame(0, Artisan::call('migrate:rollback', ['--step' => 45, '--force' => true]));   // 45 = the patient terms consent migration (135) + the 2 onboarding migrations + the 5 M6-completion migrations + the 1 clinic-workflow migration + the 3 Milestone 11 + the 7 Milestone 10 + the 3 Milestone 9 + the 6 Milestone 8 + the 8 Milestone 7 migrations (rolled back first) + the 6 Milestone 6 migrations under test
 
         foreach (self::NEW_COLUMNS as $table => $cols) {
             foreach ($cols as $c) {

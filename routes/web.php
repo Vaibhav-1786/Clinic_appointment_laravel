@@ -180,6 +180,10 @@ Route::middleware(['auth', 'auth.session', 'account.active'])->group(function ()
     Route::middleware('role:patient')->prefix('patient')->name('patient.')->group(function () {
         Route::get('dashboard', [DashboardController::class, 'patient'])->name('dashboard');
 
+        // First-time Terms of Service & Privacy Notice consent for newly registered patients (enforced by EnsurePatientTermsAccepted).
+        Route::get('terms', [RegisterController::class, 'terms'])->name('terms.show');
+        Route::post('terms', [RegisterController::class, 'acceptTerms'])->middleware('throttle:appointment-actions')->name('terms.accept');
+
         Route::get('appointments', [PatientAppointmentController::class, 'index'])->name('appointments.index');
         Route::get('appointments/book', [PatientAppointmentController::class, 'create'])->middleware('patient.city')->name('appointments.create');
         Route::post('appointments/request', [PatientAppointmentController::class, 'storeRequest'])->middleware(['patient.city', 'throttle:appointment-actions'])->name('appointments.request');

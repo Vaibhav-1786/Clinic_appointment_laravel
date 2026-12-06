@@ -20,6 +20,14 @@ class User extends Authenticatable implements CanResetPassword
     public const ROLE_DOCTOR = 'doctor';
     public const ROLE_ADMIN = 'admin';
 
+    /**
+     * Versions of the patient Terms of Service / Privacy Notice shown in the first-time consent modal (patient/terms.blade.php).
+     * Bump a value when the text materially changes: a patient who has a RECORDED acceptance of an older version is then
+     * asked again (see requiresTermsConsent()). Accounts with no recorded acceptance (all pre-existing accounts) are not.
+     */
+    public const TERMS_VERSION = '1.0';
+    public const PRIVACY_VERSION = '1.0';
+
     /** The original schema stores the password hash in `password_hash`. */
     public function getAuthPassword(): string
     {
@@ -49,6 +57,25 @@ class User extends Authenticatable implements CanResetPassword
         return in_array($this->role, $roles, true);
     }
 
+    /**
+     * Server-side source of truth for the patient consent gate. Only PATIENTS can ever owe it.
+     *  - `terms_consent_pending` is switched on only when a brand-new patient account is created and off on acceptance;
+     *  - a recorded acceptance of an older Terms/Privacy version asks again after a version bump;
+     *  - legacy accounts (flag 0, nothing recorded) are never asked, so the initial rollout changes nothing for them.
+     */
+    public function requiresTermsConsent(): bool
+    {
+        if ($this->role !== self::ROLE_PATIENT) {
+            return false;
+        }
+        if ($this->terms_consent_pending) {
+            return true;
+        }
+
+        return $this->terms_accepted_at !== null
+            && ($this->terms_version !== self::TERMS_VERSION || $this->privacy_version !== self::PRIVACY_VERSION);
+    }
+
     protected $table = 'users';
     protected $primaryKey = 'id';
 
@@ -59,13 +86,15 @@ class User extends Authenticatable implements CanResetPassword
         'preferred_language'
     ];
 
-    protected $hidden = ['password_hash', 'password_changed_at', 'reset_token', 'reset_token_expires'];
+    protected $hidden = ['password_hash', 'password_changed_at', 'reset_token', 'reset_token_expires', 'consent_ip', 'consent_user_agent'];
 
     protected function casts(): array
     {
         return [
         'password_changed_at' => 'datetime',
         'is_active' => 'boolean',
+        'terms_consent_pending' => 'boolean',
+        'terms_accepted_at' => 'datetime',
         'reset_token_expires' => 'datetime',
         'created_at' => 'datetime',
         'updated_at' => 'datetime',

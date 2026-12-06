@@ -16,7 +16,7 @@ use Tests\TestCase;
 #[\PHPUnit\Framework\Attributes\Group('migration')]
 class LegacyBillingMigrationTest extends TestCase
 {
-    private const STEPS = 37;   // 37 = migration 134 (Area as text; its down() passes on this empty rehearsal DB) + the 36 below: 32 = the 1 clinic-workflow migration + the 5 M6-completion migrations + the 3 Milestone 11 + the 7 Milestone 10 + the 3 Milestone 9 + the 6 Milestone 8 migrations (rolled back first) + the 8 Milestone 7 migrations under test
+    private const STEPS = 38;   // 38 = migration 135 (patient terms consent columns; its down() passes on this empty rehearsal DB) + migration 134 (Area as text; its down() passes on this empty rehearsal DB) + the 36 below: 32 = the 1 clinic-workflow migration + the 5 M6-completion migrations + the 3 Milestone 11 + the 7 Milestone 10 + the 3 Milestone 9 + the 6 Milestone 8 migrations (rolled back first) + the 8 Milestone 7 migrations under test
 
     protected function setUp(): void
     {

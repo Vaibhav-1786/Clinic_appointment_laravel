@@ -37,6 +37,8 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->prepend(ScopeRoleContext::class);
         $middleware->replaceInGroup('web', StartSession::class, RoleAwareStartSession::class);
         $middleware->web(append: [EnsureSessionMatchesRole::class, SetLocale::class, SecurityHeaders::class]);
+        // First-time patient Terms & Privacy consent gate. Last in the group so its own redirects still get the security headers; a no-op for everyone but a patient who owes consent.
+        $middleware->web(append: [\App\Http\Middleware\EnsurePatientTermsAccepted::class]);
         $middleware->redirectGuestsTo(fn (Request $request) => RoleContext::loginUrl($request));
         $middleware->redirectUsersTo(fn () => route('dashboard'));
     })
