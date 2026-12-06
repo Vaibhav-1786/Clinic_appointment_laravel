@@ -1,4 +1,4 @@
-# 🏥 Clinic Appointment
+# 🏥 ClinicConnect
 
 [![Laravel](https://img.shields.io/badge/Backend-Laravel%2013-FF2D20?logo=laravel&logoColor=white)](https://laravel.com)
 ![PHP](https://img.shields.io/badge/PHP-8.3%2B-777BB4?logo=php&logoColor=white)
@@ -219,7 +219,7 @@ scoped.
 ## Project Structure
 
 ``` text
-Clinic Appointment/
+ClinicConnect/
 ├── app/
 │   ├── Casts/                  # Custom Eloquent casts
 │   ├── Console/Commands/       # Artisan commands
