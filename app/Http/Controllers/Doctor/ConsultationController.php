@@ -9,13 +9,21 @@ use App\Models\DoctorNoteTemplate;
 use App\Models\Medicine;
 use App\Models\Patient;
 use App\Models\Prescription;
+use App\Http\Requests\Clinical\ConsultationNoteRequest;
+use App\Http\Requests\Clinical\FinalizePrescriptionRequest;
+use App\Services\Appointments\BookingException;
+use App\Services\Appointments\BookingService;
+use App\Services\Appointments\ClinicTime;
 use App\Services\AuditLogger;
+use App\Services\Clinical\ClinicalException;
 use App\Services\Clinical\ClinicalRules;
 use App\Services\Clinical\ConsultationNoteService;
 use App\Services\Clinical\PrescriptionService;
 use App\Support\ActorContext;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
 /** The integrated consultation screen: vitals -> diagnosis -> prescription (with interaction check) -> note, for ONE appointment. */
@@ -23,10 +31,25 @@ class ConsultationController extends Controller
 {
     public function __construct(private readonly PrescriptionService $prescriptions, private readonly ConsultationNoteService $notes, private readonly AuditLogger $audit) {}
 
-    public function show(Request $request, Appointment $appointment): View
+    public function show(Request $request, Appointment $appointment, BookingService $booking): View
     {
         $this->authorize('clinical', $appointment);
         $doctor = $request->user()->doctor;
+
+        // Opening Consult starts the visit: a confirmed / checked-in appointment of today (or earlier) goes straight to IN_CONSULTATION
+        // through the normal status path (history + OPD queue), so the doctor never has to click "Mark checked in" / "Mark in consultation".
+        // Future-dated appointments stay read-only, as before.
+        if (in_array($appointment->status, ['CONFIRMED', 'CHECKED_IN'], true) && $appointment->appointment_date->toDateString() <= ClinicTime::today()->toDateString()) {
+            try {
+                foreach (['CHECKED_IN', 'IN_CONSULTATION'] as $step) {
+                    if ($appointment->status === 'CONFIRMED' && $step === 'CHECKED_IN' || $appointment->status === 'CHECKED_IN' && $step === 'IN_CONSULTATION') {
+                        $appointment = $booking->changeStatus($appointment, $step, $request->user());
+                    }
+                }
+            } catch (BookingException) {
+                $appointment->refresh();   // keep the page readable; the usual "not checked in" notice explains it
+            }
+        }
         $appointment->load(['patient', 'familyMember:id,full_name,dob,gender,blood_group,allergies', 'clinic:id,name', 'doctor:id,full_name']);
 
         $note = ConsultationNote::query()->with('addenda.doctor:id,full_name')->where('appointment_id', $appointment->id)->first();
@@ -56,6 +79,69 @@ class ConsultationController extends Controller
             'note' => $note, 'noteIntegrity' => $note ? $this->notes->verifyIntegrity($note) : null,
             'templates' => $templates, 'prefill' => $prefill,
         ]);
+    }
+
+    /**
+     * MARK AS COMPLETE, the one final action of the consultation page. Everything happens in ONE transaction that takes the same
+     * doctor/day guard lock as every other status change, so a double click or a second tab cannot complete the visit twice:
+     * check required information -> save the pending note draft -> finalize the draft prescription (existing workflow, incl. the
+     * interaction acknowledgement) -> CHECKED_IN -> IN_CONSULTATION -> COMPLETED through BookingService (history, OPD queue sync).
+     * Any failure rolls everything back and the doctor's input is kept in the form.
+     */
+    public function complete(Request $request, Appointment $appointment, BookingService $booking): RedirectResponse
+    {
+        $this->authorize('clinical', $appointment);
+        $user = $request->user();
+        $doctor = $user->doctor;
+        $data = $request->validate((new ConsultationNoteRequest)->rules() + (new FinalizePrescriptionRequest)->rules());
+        $submitted = $request->hasAny(ConsultationNoteService::FIELDS);   // the page always posts the note fields; a bare request falls back to the saved draft
+
+        try {
+            $booking->locked((int) $appointment->doctor_id, [$appointment->appointment_date->toDateString()], function () use ($appointment, $doctor, $user, $data, $submitted, $booking) {
+                $a = Appointment::query()->whereKey($appointment->id)->lockForUpdate()->firstOrFail();
+                if ((int) $a->doctor_id !== (int) $doctor->id) {
+                    throw new ClinicalException('This is not your appointment.', ClinicalException::FORBIDDEN);
+                }
+                if ($a->status === 'COMPLETED') {
+                    throw new ClinicalException('This consultation is already completed.', ClinicalException::CONFLICT);
+                }
+                if (! ClinicalRules::editable($a)) {
+                    throw new ClinicalException('A consultation can only be completed while the patient is checked in or in consultation.', ClinicalException::CONFLICT);
+                }
+
+                // ---- required information (all problems are reported together) ----
+                $note = ConsultationNote::query()->where('appointment_id', $a->id)->lockForUpdate()->first();
+                $signed = $note?->status === ConsultationNote::STATUS_SIGNED;
+                $missing = [];   // diagnosis and note are optional; only a prescription draft is checked
+                $draft = Prescription::query()->where('appointment_id', $a->id)->where('doctor_id', $doctor->id)->where('status', Prescription::STATUS_DRAFT)->lockForUpdate()->first();
+                if ($draft && ! $draft->prescriptionItems()->exists()) {
+                    $missing[] = 'The prescription draft has no medicines. Add a medicine or discard the draft.';
+                } elseif ($draft && $this->prescriptions->check($draft)->requiresAcknowledgement()
+                    && (empty($data['acknowledge']) || mb_strlen(trim((string) ($data['ack_reason'] ?? ''))) < 10)) {
+                    $missing[] = 'The prescription has warnings: tick the confirmation and give a reason of at least 10 characters.';
+                }
+                if ($missing !== []) {
+                    throw ValidationException::withMessages(['complete' => $missing]);
+                }
+
+                // ---- save pending work, finalize the prescription, complete ----
+                if ($submitted && ! $signed) {
+                    $this->notes->saveDraft($a, $doctor, $user, $data, isset($data['template_id']) ? (int) $data['template_id'] : null);
+                }
+                if ($draft) {
+                    $this->prescriptions->finalize($draft, $doctor, $user, ! empty($data['acknowledge']), $data['ack_reason'] ?? null);
+                }
+                if ($a->status === 'CHECKED_IN') {
+                    $a = $booking->changeStatus($a, 'IN_CONSULTATION', $user);
+                }
+                $a = $booking->changeStatus($a, 'COMPLETED', $user);
+                $this->audit->log($user->id, $user->role, 'CONSULTATION_COMPLETED', "appointment_id={$a->id}", $a->clinic_id);
+            });
+        } catch (BookingException $e) {   // includes ClinicalException: a message that is safe to show
+            return back()->withInput()->with('error', $e->getMessage());
+        }
+
+        return redirect()->route('doctor.appointments.index')->with('status', 'Consultation completed.');
     }
 
     /** Typeahead for the medicine field (catalogue only; free-text names are still accepted by the form). */

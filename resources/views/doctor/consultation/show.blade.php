@@ -6,12 +6,13 @@
 <div class="cc-page-header d-flex flex-wrap justify-content-between align-items-start gap-2 mb-3">
     <div>
         <h1 class="h3 mb-1">Consultation — {{ $name }}</h1>
-        <div class="text-body-secondary">{{ $a->appointment_date->format('D, d M Y') }} {{ substr($a->appointment_time, 0, 5) }} · {{ $a->clinic->name }} · <x-status-badge :status="$a->status" /></div>
+        <div class="text-body-secondary">{{ $a->appointment_date->format('D, d M Y') }} {{ substr($a->appointment_time, 0, 5) }} · {{ $a->clinic->name }} · <x-status-badge :status="$a->status" /> ·
+            @if ($a->consultation_mode === 'ONLINE')<span class="badge text-bg-info" data-testid="visit-type"><i class="bi bi-camera-video me-1" aria-hidden="true"></i>Online</span>@else<span class="badge text-bg-secondary" data-testid="visit-type"><i class="bi bi-person me-1" aria-hidden="true"></i>In-person</span>@endif</div>
     </div>
     <div class="d-flex flex-wrap gap-2 d-print-none">
         <a class="btn btn-outline-secondary" href="{{ route('doctor.patients.history', $patient) }}"><i class="bi bi-clock-history me-1" aria-hidden="true"></i>Patient history</a>
         @foreach ((\App\Services\Appointments\BookingService::TRANSITIONS[$a->status] ?? []) as $next)
-            @continue(in_array($next, ['CANCELLED', 'NO_SHOW'], true))
+            @continue(in_array($next, ['CANCELLED', 'NO_SHOW', 'COMPLETED'], true))   {{-- completing is done only by MARK AS COMPLETE below --}}
             <form method="POST" action="{{ route('doctor.appointments.status', $a) }}" data-loading>@csrf<input type="hidden" name="status" value="{{ $next }}"><button class="btn btn-outline-success" type="submit">Mark {{ strtolower(str_replace('_', ' ', $next)) }}</button></form>
         @endforeach
     </div>
@@ -126,15 +127,7 @@
 
                 @if ($draft->prescriptionItems->isNotEmpty())
                     <div class="mb-3">@include('clinical._interaction-report', ['report' => $report, 'idSuffix' => 'd'])</div>
-                    <form method="POST" action="{{ route('doctor.prescriptions.finalize', $draft) }}" data-loading data-confirm="Finalize this prescription? It can no longer be edited (it can only be cancelled)." class="border rounded p-3 bg-surface-muted">@csrf
-                        @if ($report->requiresAcknowledgement())
-                            <div class="form-check mb-2"><input class="form-check-input @error('ack_reason') is-invalid @enderror" type="checkbox" name="acknowledge" value="1" id="rx_ack" required>
-                                <label class="form-check-label" for="rx_ack"><strong>I have reviewed the warnings above</strong> and take responsibility for issuing this prescription.</label></div>
-                            <label class="form-label small mb-1" for="rx_ackr">Reason (min. 10 characters, saved with the prescription)</label>
-                            <input class="form-control form-control-sm mb-2" id="rx_ackr" name="ack_reason" required minlength="10" maxlength="255" value="{{ old('ack_reason') }}">
-                        @endif
-                        <button class="btn btn-success" type="submit"><i class="bi bi-check2-circle me-1" aria-hidden="true"></i>Finalize &amp; issue prescription</button>
-                    </form>
+                    @if ($editable)<p class="small text-body-secondary mb-0">This draft is finalized and issued to the patient when you press <strong>MARK AS COMPLETE</strong> at the bottom of the page.</p>@endif
                 @endif
             @elseif ($editable)
                 <form method="POST" action="{{ route('doctor.prescriptions.store', $a) }}" data-loading>@csrf<button class="btn btn-primary" type="submit"><i class="bi bi-plus-lg me-1" aria-hidden="true"></i>Start a prescription</button></form>
@@ -169,6 +162,7 @@
             @if ($note && $note->status === 'signed')
                 <dl class="mb-3">@foreach (['chief_complaint' => 'Chief complaint', 'examination' => 'Examination', 'assessment' => 'Assessment', 'plan' => 'Plan', 'follow_up' => 'Follow-up'] as $k => $label)
                     @if ($note->$k)<dt>{{ $label }}</dt><dd style="white-space: pre-line">{{ $note->$k }}</dd>@endif @endforeach</dl>
+                @if ($editable)<form id="consult-form" method="POST" action="{{ route('doctor.consultation.complete', $a) }}" class="d-none">@csrf @method('PUT')</form>@endif
                 <p class="small text-body-secondary">Signed {{ $note->signed_at->timezone(\App\Services\Appointments\ClinicTime::zone())->format('d M Y H:i') }}. Signed notes cannot be edited.</p>
                 @foreach ($note->addenda as $ad)<div class="border-start border-3 ps-3 mb-2"><div style="white-space: pre-line">{{ $ad->body }}</div><div class="small text-body-secondary">Addendum · Dr. {{ $ad->doctor->full_name }} · {{ $ad->created_at->timezone(\App\Services\Appointments\ClinicTime::zone())->format('d M Y H:i') }}</div></div>@endforeach
                 <form method="POST" action="{{ route('doctor.notes.addenda', $note) }}" class="mt-3 d-print-none" data-loading>@csrf
@@ -183,7 +177,7 @@
                         <div class="col-md-4 d-flex align-items-end"><button class="btn btn-sm btn-outline-secondary w-100" type="submit">Load template</button></div>
                         <div class="form-text">Loading a template replaces the unsaved text in the form below.</div></form>
                 @endif
-                <form method="POST" action="{{ route('doctor.notes.save', $a) }}" data-loading>@csrf @method('PUT')
+                <form id="consult-form" method="POST" action="{{ route('doctor.notes.save', $a) }}" data-loading>@csrf @method('PUT')
                     @if ($prefill)<input type="hidden" name="template_id" value="{{ $prefill->id }}">@elseif ($note?->template_id)<input type="hidden" name="template_id" value="{{ $note->template_id }}">@endif
                     @foreach (['chief_complaint' => 'Chief complaint', 'examination' => 'Examination', 'assessment' => 'Assessment', 'plan' => 'Plan', 'follow_up' => 'Follow-up'] as $k => $label)
                         <div class="mb-2"><label class="form-label small mb-1" for="n_{{ $k }}">{{ $label }}</label><textarea class="form-control form-control-sm @error($k) is-invalid @enderror" id="n_{{ $k }}" name="{{ $k }}" rows="2" maxlength="5000">{{ $v($k) }}</textarea>@error($k)<div class="invalid-feedback">{{ $message }}</div>@enderror</div>
@@ -210,6 +204,24 @@
 
         @include('doctor.consultation._patient-note')
         @include('doctor.consultation._checklist')
+
+        {{-- ============ The one final action ============ --}}
+        @if ($editable)
+        <section class="card mb-4 border-success" id="complete" aria-labelledby="h-complete"><div class="card-body">
+            <h2 class="h5" id="h-complete"><i class="bi bi-check2-circle me-1 text-success" aria-hidden="true"></i>Complete this visit</h2>
+            @if ($errors->has('complete'))<div class="alert alert-danger" role="alert"><strong>This visit cannot be completed yet:</strong><ul class="mb-0">@foreach ($errors->get('complete') as $m)<li>{{ $m }}</li>@endforeach</ul></div>@endif
+            <p class="small text-body-secondary">Fill in only what this visit needs. MARK AS COMPLETE saves the note above, issues the draft prescription (if any) and completes the appointment, and the patient sees the issued prescription as usual.</p>
+            @if ($draft && $draft->prescriptionItems->isNotEmpty() && $report->requiresAcknowledgement())
+                <div class="border rounded p-3 mb-3 bg-surface-muted">
+                    <div class="form-check mb-2"><input form="consult-form" class="form-check-input" type="checkbox" name="acknowledge" value="1" id="rx_ack" @checked(old('acknowledge'))>
+                        <label class="form-check-label" for="rx_ack"><strong>I have reviewed the prescription warnings above</strong> and take responsibility for issuing this prescription.</label></div>
+                    <label class="form-label small mb-1" for="rx_ackr">Reason (min. 10 characters, saved with the prescription)</label>
+                    <input form="consult-form" class="form-control form-control-sm" id="rx_ackr" name="ack_reason" maxlength="255" value="{{ old('ack_reason') }}">
+                </div>
+            @endif
+            <button type="submit" form="consult-form" formaction="{{ route('doctor.consultation.complete', $a) }}" class="btn btn-success btn-lg" data-complete-consultation><i class="bi bi-check2-circle me-1" aria-hidden="true"></i>MARK AS COMPLETE</button>
+        </div></section>
+        @endif
     </div>
 </div>
 @endsection

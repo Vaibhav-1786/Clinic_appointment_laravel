@@ -37,3 +37,11 @@ export function initMedicineSearch(root = document, fetchImpl = (...a) => fetch(
 }
 
 document.addEventListener('DOMContentLoaded', () => initMedicineSearch());
+
+// MARK AS COMPLETE: the button lives outside the note form (form="consult-form"), so the generic data-loading handler does not cover it.
+// Disable it after the first click; the server also refuses a second completion.
+document.addEventListener('DOMContentLoaded', () => {
+    document.querySelectorAll('[data-complete-consultation]').forEach((btn) => {
+        btn.form?.addEventListener('submit', (e) => { if (e.submitter === btn) setTimeout(() => { btn.disabled = true; }, 0); });
+    });
+});

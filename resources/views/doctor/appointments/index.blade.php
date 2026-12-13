@@ -11,15 +11,13 @@
     <tbody>@foreach ($appointments as $a)
         <tr class="{{ $a->appointment_date->toDateString() === $today ? 'table-active' : '' }}">
             <td>{{ $a->appointment_date->format('D, d M') }} <strong>{{ substr($a->appointment_time, 0, 5) }}</strong></td>
-            <td>{{ $a->familyMember?->full_name ?? $a->patient->full_name }}<br><span class="small text-body-secondary">{{ $a->patient->patient_code }}</span></td>
+            <td>{{ $a->familyMember?->full_name ?? $a->patient->full_name }}@if ($a->consultation_mode === 'ONLINE') <i class="bi bi-camera-video text-body-secondary ms-1" aria-hidden="true"></i><span class="visually-hidden">Online visit</span>@endif<br><span class="small text-body-secondary">{{ $a->patient->patient_code }}</span></td>
             <td><a href="{{ route('appointments.show', $a) }}">{{ $a->booking_code }}</a></td>
             <td><x-status-badge :status="$a->status" /></td>
             <td class="text-end text-nowrap">
-                @if (in_array($a->status, ['CONFIRMED', 'CHECKED_IN', 'IN_CONSULTATION', 'COMPLETED'], true))<a class="btn btn-sm btn-primary me-1" href="{{ route('doctor.consultation.show', $a) }}"><i class="bi bi-clipboard2-pulse me-1" aria-hidden="true"></i>{{ in_array($a->status, ['CHECKED_IN', 'IN_CONSULTATION'], true) ? 'Consult' : 'Record' }}</a>@endif
-                @foreach (array_diff(\App\Services\Appointments\BookingService::TRANSITIONS[$a->status] ?? [], ['CANCELLED']) as $next)
-                    <form class="d-inline" method="POST" action="{{ route('doctor.appointments.status', $a) }}" data-loading>@csrf<input type="hidden" name="status" value="{{ $next }}">
-                        <button class="btn btn-sm btn-outline-{{ $next === 'NO_SHOW' ? 'danger' : 'success' }}" type="submit">{{ ucwords(strtolower(str_replace('_', ' ', $next))) }}</button></form>
-                @endforeach
+                {{-- Online: Join Video Call + Consult. In person: Consult only. Both open the same consultation page. --}}
+                @if ($a->consultation_mode === 'ONLINE' && in_array($a->status, \App\Services\Video\VideoCallService::OPEN_STATUSES, true))<a class="btn btn-sm btn-outline-primary me-1" href="{{ route('video.room', $a) }}"><i class="bi bi-camera-video me-1" aria-hidden="true"></i>Join Video Call</a>@endif
+                @if (in_array($a->status, ['CONFIRMED', 'CHECKED_IN', 'IN_CONSULTATION', 'COMPLETED'], true))<a class="btn btn-sm btn-primary" href="{{ route('doctor.consultation.show', $a) }}"><i class="bi bi-clipboard2-pulse me-1" aria-hidden="true"></i>Consult</a>@endif
             </td>
         </tr>@endforeach</tbody></table></div>
 {{ $appointments->links() }}

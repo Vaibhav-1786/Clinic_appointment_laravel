@@ -253,6 +253,8 @@ Route::middleware(['auth', 'auth.session', 'account.active'])->group(function ()
             Route::post('prescriptions/{prescription}/cancel', [DoctorPrescriptionController::class, 'cancel'])->whereNumber('prescription')->name('prescriptions.cancel');
 
             Route::put('appointments/{appointment}/note', [DoctorNoteController::class, 'save'])->whereNumber('appointment')->name('notes.save');
+            // The single final action of the consultation page (MARK AS COMPLETE): saves the pending note, finalizes the draft prescription and completes the appointment in one transaction.
+            Route::put('appointments/{appointment}/complete', [DoctorConsultationController::class, 'complete'])->whereNumber('appointment')->name('consultation.complete');
             Route::post('notes/{note}/sign', [DoctorNoteController::class, 'sign'])->whereNumber('note')->name('notes.sign');
             Route::post('notes/{note}/addenda', [DoctorNoteController::class, 'addendum'])->whereNumber('note')->name('notes.addenda');
             Route::post('note-templates', [DoctorNoteController::class, 'storeTemplate'])->name('templates.store');
