@@ -10,9 +10,6 @@
                 @guest
                     @if ($area === 'guest')
                         <li class="nav-item cc-landing-links"><a class="nav-link active" href="{{ route('home') }}"><i class="bi bi-house-door cc-nav-ico" aria-hidden="true"></i><span>{{ __('home.nav_home') }}</span></a></li>
-                        <li class="nav-item cc-landing-links"><a class="nav-link" href="{{ route('home') }}#features"><span>{{ __('home.nav_features') }}</span></a></li>
-                        <li class="nav-item cc-landing-links"><a class="nav-link" href="{{ route('home') }}#about"><span>{{ __('home.nav_about') }}</span></a></li>
-                        <li class="nav-item cc-landing-links"><a class="nav-link" href="{{ route('home') }}#contact"><span>{{ __('home.nav_contact') }}</span></a></li>
                     @endif
                 @endguest
             </ul>

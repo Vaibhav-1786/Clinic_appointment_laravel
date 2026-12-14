@@ -34,26 +34,5 @@
         </button>
         <p id="pwa-hint" class="cc-pwa-hint" role="status" hidden>{{ __('home.install_hint') }}</p>
     </section>
-
-    <section id="features" class="cc-landing-sec" aria-labelledby="features-title">
-        <h2 id="features-title">{{ __('home.features_title') }}</h2>
-        <div class="cc-feature-grid">
-            @foreach ([['patient','bi-person-heart','patient'],['doctor','bi-heart-pulse','doctor'],['receptionist','bi-clipboard2-pulse','reception'],['admin','bi-shield-lock','admin']] as [$role,$icon,$key])
-                <a class="cc-feature" href="{{ route('login.show', $role) }}"><i class="bi {{ $icon }}" aria-hidden="true"></i><h3>{{ __('common.role_'.$role) }}</h3><p>{{ __('home.feature_'.$key) }}</p></a>
-            @endforeach
-        </div>
-    </section>
-    <section id="about" class="cc-landing-sec cc-landing-sec--narrow" aria-labelledby="about-title">
-        <h2 id="about-title">{{ __('home.about_title') }}</h2>
-        <p>{{ __('home.about_text') }}</p>
-    </section>
-    <section id="contact" class="cc-landing-sec cc-landing-sec--narrow" aria-labelledby="contact-title">
-        <h2 id="contact-title">{{ __('home.contact_title') }}</h2>
-        <p>{{ __('home.contact_text') }}</p>
-        <div class="cc-landing-cta justify-content-center">
-            <a class="cc-cta cc-cta--ghost" href="{{ route('clinics.index') }}"><i class="bi bi-hospital" aria-hidden="true"></i>{{ __('home.contact_find') }}</a>
-            @guest<a class="cc-cta cc-cta--solid" href="{{ route('login.show', 'patient') }}"><i class="bi bi-box-arrow-in-right" aria-hidden="true"></i>{{ __('common.log_in') }}</a>@endguest
-        </div>
-    </section>
 </div>
 @endsection

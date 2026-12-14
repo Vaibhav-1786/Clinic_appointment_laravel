@@ -216,6 +216,6 @@ class ClinicDiscoveryTest extends TestCase
         $c = $this->clinicAt($p, '<script>alert(1)</script> Clinic', ['about' => '<b>bold</b>']);
         $this->get(route('clinics.index'))->assertDontSee('<script>alert(1)</script>', false)->assertSee('&lt;script&gt;', false);
         $this->get(route('clinics.show', $c->id))->assertDontSee('<b>bold</b>', false);
-        $this->get(route('home'))->assertSee(route('clinics.index'), false);
+        $this->get(route('home'))->assertOk();
     }
 }

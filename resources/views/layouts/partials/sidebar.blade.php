@@ -2,7 +2,7 @@
      Docked on desktop (collapsible to an icon rail), slide-out below 992px. See resources/js/sidebar.js. --}}
 <aside class="cc-sidebar" id="ccSidebar" data-sidebar-owner="{{ $user->id }}" aria-label="{{ __('nav.main_navigation') }}">
     <div class="cc-sidebar-head">
-        <a class="cc-sidebar-brand" href="{{ route('home') }}" title="ClinicConnect"><img class="cc-logo" src="{{ asset('images/logo-mark.svg') }}" alt="" width="32" height="29"><span class="cc-label">ClinicConnect</span></a>
+        <a class="cc-sidebar-brand" href="{{ route($role.'.dashboard') }}" title="ClinicConnect"><img class="cc-logo" src="{{ asset('images/logo-mark.svg') }}" alt="" width="32" height="29"><span class="cc-label">ClinicConnect</span></a>
         <button type="button" class="cc-icon-btn cc-sidebar-close" data-sidebar-toggle aria-controls="ccSidebar" aria-label="{{ __('nav.toggle') }}"><i class="bi bi-x-lg" aria-hidden="true"></i></button>
     </div>
     <nav class="cc-sidebar-nav" aria-label="{{ __('nav.main_navigation') }}">
